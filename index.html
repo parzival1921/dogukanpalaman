@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>İki kişilik rulet</title>
+<meta name="claude:search" content="Aynı ekranda iki kişinin oynadığı, sanal fişli Avrupa ruleti. Oyuncular kendi renkli fişlerini masaya dokunarak ya da sürükleyerek koyar, 3B ahşap teker döner, top gerçek fizikle bir yuvaya düşer ve ödemeler dağıtılır. Yeşil çuha, pirinç ve maun tonlarında, art deco yazılı bir kumarhane oyunu. Roulette, casino, tek sıfırlı rulet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07281e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rulet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-mode="title">
+
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="shade" aria-hidden="true"></div>
+
+<main id="hud">
+  <header id="bar">
+    <ol id="history" aria-label="Son gelen sayılar, en yenisi başta"></ol>
+    <p id="info" role="status"></p>
+    <nav>
+      <button type="button" id="btn-sound" aria-pressed="true" aria-label="Ses">
+        <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="wave" d="M15 9.200a4 4 0 0 1 0 5.600M17.600 6.600a7.700 7.700 0 0 1 0 10.800"/><path class="mute" d="M15.500 9.500l5 5m0-5l-5 5"/></svg>
+      </button>
+      <button type="button" id="btn-full" aria-label="Tam ekran" hidden>
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button type="button" id="btn-menu" aria-label="Masa ayarları">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.200"/><circle cx="8" cy="17" r="2.200"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <div id="board"></div>
+  <div id="hub"></div>
+
+  <section class="seat on" data-p="0" aria-label="Birinci oyuncu">
+    <button type="button" class="name"><i></i><span></span></button>
+    <output class="balance">1.000</output>
+    <p class="line"></p>
+    <div class="tray"></div>
+    <div class="acts">
+      <button type="button" data-act="undo">Geri al</button>
+      <button type="button" data-act="clear">Topla</button>
+      <button type="button" data-act="double">İkiye katla</button>
+      <button type="button" data-act="repeat">Son bahsi tekrarla</button>
+      <button type="button" data-act="rebuy"></button>
+    </div>
+  </section>
+  <section class="seat" data-p="1" aria-label="İkinci oyuncu">
+    <button type="button" class="name"><i></i><span></span></button>
+    <output class="balance">1.000</output>
+    <p class="line"></p>
+    <div class="tray"></div>
+    <div class="acts">
+      <button type="button" data-act="undo">Geri al</button>
+      <button type="button" data-act="clear">Topla</button>
+      <button type="button" data-act="double">İkiye katla</button>
+      <button type="button" data-act="repeat">Son bahsi tekrarla</button>
+      <button type="button" data-act="rebuy"></button>
+    </div>
+  </section>
+
+  <div id="wheelzone"></div>
+  <button type="button" id="spin">Çevir</button>
+  <button type="button" id="hurry">Hızlandır</button>
+
+  <div id="result" role="status" hidden><strong></strong><span></span><ul></ul></div>
+</main>
+
+<form id="start" autocomplete="off">
+  <h1>İki kişilik rulet</h1>
+  <div class="who">
+    <label for="name0">1. oyuncu</label>
+    <input id="name0" maxlength="14" placeholder="Adın" enterkeyhint="next" autocapitalize="words" spellcheck="false">
+    <div class="colors" data-p="0" role="radiogroup" aria-label="Birinci oyuncunun fiş rengi"></div>
+  </div>
+  <div class="who">
+    <label for="name1">2. oyuncu</label>
+    <input id="name1" maxlength="14" placeholder="Onun adı" enterkeyhint="done" autocapitalize="words" spellcheck="false">
+    <div class="colors" data-p="1" role="radiogroup" aria-label="İkinci oyuncunun fiş rengi"></div>
+  </div>
+  <fieldset id="stakes">
+    <legend>Kişi başı fiş</legend>
+    <label><input type="radio" name="stake" value="500" id="stake-500"><span>500</span></label>
+    <label><input type="radio" name="stake" value="1000" id="stake-1000" checked><span>1.000</span></label>
+    <label><input type="radio" name="stake" value="5000" id="stake-5000"><span>5.000</span></label>
+  </fieldset>
+  <div class="go">
+    <button type="submit" id="btn-start" disabled>Masa hazırlanıyor</button>
+    <button type="button" id="btn-resume" hidden>Devam edin</button>
+  </div>
+</form>
+
+<dialog id="menu" aria-labelledby="menu-title">
+  <div class="sheet">
+    <header>
+      <h2 id="menu-title">Masa</h2>
+      <button type="button" id="menu-close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="cols">
+      <section>
+        <h3>Oyuncular</h3>
+        <div class="who">
+          <label for="edit0">1. oyuncu</label>
+          <input id="edit0" maxlength="14" autocapitalize="words" spellcheck="false" autocomplete="off">
+          <div class="colors" data-p="0" role="radiogroup" aria-label="Birinci oyuncunun fiş rengi"></div>
+        </div>
+        <div class="who">
+          <label for="edit1">2. oyuncu</label>
+          <input id="edit1" maxlength="14" autocapitalize="words" spellcheck="false" autocomplete="off">
+          <div class="colors" data-p="1" role="radiogroup" aria-label="İkinci oyuncunun fiş rengi"></div>
+        </div>
+        <label class="switch" id="voice-row"><input type="checkbox" id="voice"><i></i><span>Krupiye sonucu sesli söylesin</span></label>
+        <div class="again">
+          <button type="button" id="btn-new">Yeni oyun</button>
+          <div id="confirm" hidden>
+            <p>Bakiyeler ve geçmiş sıfırlansın mı?</p>
+            <button type="button" id="btn-new-yes">Evet, baştan başla</button>
+            <button type="button" id="btn-new-no">Vazgeç</button>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h3>Hangi bahis ne öder?</h3>
+        <table>
+          <tbody>
+            <tr><th scope="row">Tek numara</th><td>sayının üstü</td><td>35:1</td></tr>
+            <tr><th scope="row">İkili</th><td>iki sayının ortak çizgisi</td><td>17:1</td></tr>
+            <tr><th scope="row">Üçlü</th><td>sütunun alt çizgisi</td><td>11:1</td></tr>
+            <tr><th scope="row">Dörtlü</th><td>dört sayının birleştiği köşe</td><td>8:1</td></tr>
+            <tr><th scope="row">Altılı</th><td>iki üçlünün arası, alt çizgi</td><td>5:1</td></tr>
+            <tr><th scope="row">Düzine, sütun</th><td>1–12, 13–24, 25–36 ve 2:1 kutuları</td><td>2:1</td></tr>
+            <tr><th scope="row">Renk, tek/çift, yarı</th><td>en alttaki altı kutu</td><td>1:1</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Sıfır gelirse yalnızca sıfırı içeren bahisler kazanır.</p>
+        <div id="stats" hidden>
+          <h3>Bu masada</h3>
+          <div class="split"><b></b><b></b><b></b></div>
+          <p></p>
+        </div>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<p id="fail" role="alert" hidden></p>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/game.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/wheel.js"></script>
+<script src="js/table.js"></script>
+<script src="js/chips.js"></script>
+<script src="js/view.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/save.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
