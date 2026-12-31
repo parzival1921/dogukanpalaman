@@ -3,7 +3,6 @@
   "short_name": "Rulet",
   "description": "Aynı ekranda iki kişinin oynadığı, sanal fişli Avrupa ruleti.",
   "lang": "tr",
-  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
