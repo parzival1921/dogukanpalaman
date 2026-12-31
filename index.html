@@ -152,6 +152,15 @@
 </dialog>
 
 <p id="fail" role="alert" hidden></p>
+<script>
+  // Dosyalardan biri inmezse oyun açılamaz; o zaman da ekranda bir açıklama olsun
+  setTimeout(function () {
+    var el = document.getElementById('fail');
+    if (document.body.classList.contains('ready') || !el.hidden) return;
+    el.textContent = 'Masa yüklenemedi. İnternet bağlantınızı denetleyip sayfayı yenileyin.';
+    el.hidden = false;
+  }, 25000);
+</script>
 
 <script src="vendor/three.min.js"></script>
 <script src="js/physics.js"></script>

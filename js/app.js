@@ -504,11 +504,11 @@
   }
   function fail(text) { const el = $('#fail'); el.textContent = text; el.hidden = false; }
 
-  /* Oyun sürerken ekran kararmasın (izin yoksa sessizce geçilir) */
-  let awake = null;
+  /* Oyun sürerken ekran kararmasın. Çerçeve içinde izin yoksa bir daha sorulmaz. */
+  let awake = null, wakeable = !!root.navigator.wakeLock;
   function stayAwake() {
-    if (!started || awake || document.hidden || !root.navigator.wakeLock) return;
-    root.navigator.wakeLock.request('screen').then((l) => { awake = l; l.addEventListener('release', () => { awake = null; }); }).catch(() => {});
+    if (!started || awake || document.hidden || !wakeable) return;
+    root.navigator.wakeLock.request('screen').then((l) => { awake = l; l.addEventListener('release', () => { awake = null; }); }).catch(() => { if (root.top !== root.self) wakeable = false; });
   }
 
   /* ---- kare döngüsü: yavaş cihazda çözünürlüğü düşürür ---- */
@@ -562,6 +562,7 @@
     view.go('title');
     view.render();
     document.body.classList.add('ready');
+    $('#fail').hidden = true;
     requestAnimationFrame((t) => { last = t; loop(t); });
     root.Rulet.app = { view, get game() { return g; }, spin };
     if (kept.playing && g) begin(false);
