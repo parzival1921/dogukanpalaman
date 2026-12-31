@@ -135,6 +135,13 @@
       return a;
     }
 
+    /* Masada kalmayan tutarların yüzlerini bırakır; uzun oyunda bellek şişmesin */
+    function trim() {
+      if (faces.size < 40) return;
+      const used = new Set([...actors].map((q) => q.top.material));
+      for (const [key, m] of faces) if (!used.has(m)) { m.map.dispose(); m.dispose(); faces.delete(key); }
+    }
+
     const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
     function update() {
       if (!dirty) return false;
@@ -164,7 +171,7 @@
       return true;
     }
 
-    return { spawn, setColors, update, actors, RADIUS, HEIGHT };
+    return { spawn, setColors, update, trim, actors, faces, RADIUS, HEIGHT };
   }
 
   root.Rulet.chips = { create, face, COLORS, RADIUS, HEIGHT };

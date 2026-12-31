@@ -363,6 +363,7 @@
     function sync(bets) {
       for (const s of [...stacks.values()]) { s.actor.remove(); stacks.delete(key(s.id, s.p)); }
       for (const id of Object.keys(bets)) bets[id].forEach((v, p) => { if (v > 0) add(id, p, v); });
+      chips.trim();
     }
 
     /* Tur sonu: kaybedenler krupiyeye, kazananlara ödeme, sonra oyuncuya */

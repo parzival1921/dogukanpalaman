@@ -103,7 +103,7 @@
       rolling(speed, x, contact) {
         if (!roll) return;
         const t = ctx.currentTime, k = clamp(speed / 12, 0, 1);
-        roll.g.gain.setTargetAtTime(contact * Math.pow(k, 1.3) * 0.34, t, 0.03);
+        roll.g.gain.setTargetAtTime(contact * Math.pow(k, 1.3) * 0.85, t, 0.03);
         roll.band.frequency.setTargetAtTime(420 + k * 1900, t, 0.05);
         if (roll.p) roll.p.pan.setTargetAtTime(clamp(x, -1, 1) * 0.55, t, 0.03);
       },
@@ -124,8 +124,8 @@
       chip(p, vol) {
         if (!live()) return;
         const x = p === 0 ? -0.5 : p === 1 ? 0.5 : 0, t = ctx.currentTime;
-        clack(0.34 * (vol || 1), x, t);
-        clack(0.2 * (vol || 1), x, t + 0.026 + Math.random() * 0.012);
+        clack(0.46 * (vol || 1), x, t);
+        clack(0.27 * (vol || 1), x, t + 0.026 + Math.random() * 0.012);
       },
       sweep(n) {
         if (!live()) return;
@@ -143,7 +143,7 @@
         if (!live()) return;
         const notes = [[784, 988, 1175], [784, 988, 1175, 1568], [784, 988, 1175, 1568, 1976, 2349]][clamp(level, 1, 3) - 1];
         const t = ctx.currentTime;
-        notes.forEach((f, i) => ring([[f, 0.5, 0.7], [f * 2, 0.16, 0.45], [f * 3.01, 0.07, 0.25]], 0.2, (i % 2 ? 0.3 : -0.3), t + i * 0.095));
+        notes.forEach((f, i) => ring([[f, 0.5, 0.7], [f * 2, 0.16, 0.45], [f * 3.01, 0.07, 0.25]], 0.36, (i % 2 ? 0.3 : -0.3), t + i * 0.095));
       },
       tap() { if (live()) puff(2600, 1.2, 0.12, 0.012, 0); },
       no() { if (live()) ring([[196, 0.6, 0.14], [147, 0.5, 0.18]], 0.3, 0); },

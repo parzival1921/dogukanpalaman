@@ -31,7 +31,7 @@ h1, h2, h3, p { margin: 0; }
 /* ---- oyun ekranı ---- */
 #hud {
   position: absolute; inset: 0; display: grid; padding: var(--t) var(--r) var(--b) var(--l);
-  grid-template: "bar bar bar" 48px "board board board" minmax(0, 1fr) "a hub b" auto / minmax(0, 304px) minmax(0, 1fr) minmax(0, 304px);
+  grid-template: "bar bar bar" 48px "board board board" minmax(0, 1fr) "a hub b" auto / minmax(0, min(304px, 36vw)) minmax(0, 1fr) minmax(0, min(304px, 36vw));
   transition: opacity .5s;
 }
 [data-mode=title] #hud { opacity: 0; pointer-events: none; visibility: hidden; }
@@ -190,6 +190,7 @@ td:last-child { text-align: end; font: 19px/1 var(--show); color: var(--ivory); 
   #result strong { font-size: 72px; min-width: 110px; padding: 8px 20px 11px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 21/20) { #start { padding-bottom: var(--b); } }
+@media (max-width: 740px) and (min-aspect-ratio: 21/20) { .acts { gap: 5px; } .acts button { padding: 0 9px; font-size: 14px; } }
 /* ---- telefon ---- */
 @media (max-width: 599px) {
   :root { --l: max(12px, env(safe-area-inset-left, 0px)); --r: max(12px, env(safe-area-inset-right, 0px)); }
