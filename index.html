@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>İki kişilik rulet</title>
-<meta name="claude:search" content="Aynı ekranda iki kişinin oynadığı, sanal fişli Avrupa ruleti. Oyuncular kendi renkli fişlerini masaya dokunarak ya da sürükleyerek koyar, 3B ahşap teker döner, top gerçek fizikle bir yuvaya düşer ve ödemeler dağıtılır. Yeşil çuha, pirinç ve maun tonlarında, art deco yazılı bir kumarhane oyunu. Roulette, casino, tek sıfırlı rulet.">
+<meta name="claude:search" content="İki kişinin oynadığı, sanal fişli Avrupa ruleti. Fişler aynı ekranda sürüklenerek ya da iPad ana ekran olurken telefonlardan konur, 3B ahşap teker döner, top gerçek fizikle bir yuvaya düşer ve ödemeler dağıtılır. Yeşil çuha, pirinç ve maun tonlarında, art deco yazılı bir kumarhane oyunu. Roulette, casino, tek sıfırlı rulet.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07281e">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,6 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-mode="title">
@@ -44,6 +45,7 @@
     <button type="button" class="name"><i></i><span></span></button>
     <output class="balance">1.000</output>
     <p class="line"></p>
+    <button type="button" class="state" hidden></button>
     <div class="tray"></div>
     <div class="acts">
       <button type="button" data-act="undo">Geri al</button>
@@ -57,6 +59,7 @@
     <button type="button" class="name"><i></i><span></span></button>
     <output class="balance">1.000</output>
     <p class="line"></p>
+    <button type="button" class="state" hidden></button>
     <div class="tray"></div>
     <div class="acts">
       <button type="button" data-act="undo">Geri al</button>
@@ -76,6 +79,20 @@
 
 <form id="start" autocomplete="off">
   <h1>İki kişilik rulet</h1>
+  <a id="to-phone" href="t/">Büyük ekrandaki masaya katılın</a>
+  <fieldset class="how" hidden>
+    <legend class="sr">Nasıl oynayacaksınız?</legend>
+    <label><input type="radio" name="how-start" value="phones"><span>Telefonlarla oynayın</span></label>
+    <label><input type="radio" name="how-start" value="here"><span>Bu ekranda oynayın</span></label>
+  </fieldset>
+  <div class="invite" hidden>
+    <div class="qr" role="img" aria-label="Telefonla katılma kodu"></div>
+    <div>
+      <p class="say" role="status"></p>
+      <ul class="sat"><li></li><li></li></ul>
+      <p class="addr"></p>
+    </div>
+  </div>
   <div class="who">
     <label for="name0">1. oyuncu</label>
     <input id="name0" maxlength="14" placeholder="Adın" enterkeyhint="next" autocapitalize="words" spellcheck="false">
@@ -106,6 +123,19 @@
     </header>
     <div class="cols">
       <section>
+        <fieldset class="how" hidden>
+          <legend class="sr">Nasıl oynayacaksınız?</legend>
+          <label><input type="radio" name="how-menu" value="phones"><span>Telefonlarla oynayın</span></label>
+          <label><input type="radio" name="how-menu" value="here"><span>Bu ekranda oynayın</span></label>
+        </fieldset>
+        <div class="invite" hidden>
+          <div class="qr" role="img" aria-label="Telefonla katılma kodu"></div>
+          <div>
+            <p class="say" role="status"></p>
+            <ul class="sat"><li></li><li></li></ul>
+            <p class="addr"></p>
+          </div>
+        </div>
         <h3>Oyuncular</h3>
         <div class="who">
           <label for="edit0">1. oyuncu</label>
@@ -167,6 +197,7 @@
 <script src="js/rules.js"></script>
 <script src="js/game.js"></script>
 <script src="js/textures.js"></script>
+<script src="js/board.js"></script>
 <script src="js/stage.js"></script>
 <script src="js/wheel.js"></script>
 <script src="js/table.js"></script>
@@ -174,6 +205,10 @@
 <script src="js/view.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/save.js"></script>
+<script src="js/link.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/host.js"></script>
+<script src="js/phones.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

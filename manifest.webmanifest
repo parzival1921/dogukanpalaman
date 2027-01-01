@@ -1,7 +1,7 @@
 {
   "name": "İki kişilik rulet",
   "short_name": "Rulet",
-  "description": "Aynı ekranda iki kişinin oynadığı, sanal fişli Avrupa ruleti.",
+  "description": "İki kişinin kendi telefonundan ya da aynı ekranda oynadığı, sanal fişli Avrupa ruleti.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

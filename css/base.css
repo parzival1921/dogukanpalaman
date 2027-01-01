@@ -1,0 +1,26 @@
+@font-face { font-family: Limelight; src: url(../fonts/Limelight-latin.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: Limelight; src: url(../fonts/Limelight-latin-ext.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF; }
+@font-face { font-family: Jost; font-weight: 400 700; src: url(../fonts/Jost-latin.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: Jost; font-weight: 400 700; src: url(../fonts/Jost-latin-ext.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF; }
+
+:root {
+  color-scheme: dark;
+  --felt: #07281e; --ivory: #f4e8cd; --soft: #cfd3b8; --brass: #e6bb70; --red: #b3161f; --black: #15110f; --zero: #0f8354; --wood: #2b0e08;
+  --show: Limelight, "Playfair Display", Georgia, serif;
+  --text: Jost, "Avenir Next", "Century Gothic", system-ui, sans-serif;
+  --t: max(10px, env(safe-area-inset-top, 0px)); --r: max(18px, env(safe-area-inset-right, 0px));
+  --b: max(14px, env(safe-area-inset-bottom, 0px)); --l: max(18px, env(safe-area-inset-left, 0px));
+}
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html, body { height: 100%; }
+body {
+  margin: 0; position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; background: var(--felt); color: var(--ivory);
+  font: 16px/1.4 var(--text); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-text-size-adjust: 100%;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+h1, h2, h3, p { margin: 0; }

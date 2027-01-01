@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Rulet, fişleriniz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07281e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rulet">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body data-view="wait">
+
+<canvas id="cloth" aria-hidden="true"></canvas>
+
+<main id="play">
+  <header>
+    <div>
+      <button type="button" id="me"><i></i><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg></button>
+      <ol id="history" aria-label="Son gelen sayılar, en yenisi başta"></ol>
+    </div>
+    <div>
+      <output id="balance"></output>
+      <p id="line"><em></em><span></span></p>
+    </div>
+  </header>
+  <div id="board"></div>
+  <div id="round" role="status" hidden>
+    <strong></strong><b></b><p></p><span></span>
+  </div>
+  <p id="tip" role="status"></p>
+  <div id="chips" role="radiogroup" aria-label="Fişiniz"></div>
+  <div id="acts">
+    <button type="button" data-act="undo">Geri al</button>
+    <button type="button" data-act="clear">Topla</button>
+    <button type="button" data-act="double">Katla</button>
+    <button type="button" data-act="repeat">Son bahsi tekrarla</button>
+    <button type="button" data-act="unready">Vazgeç</button>
+    <button type="button" data-act="ready" class="main">Hazırım</button>
+    <button type="button" data-act="go" class="main">Beklemeden çevir</button>
+    <button type="button" data-act="rebuy" class="main"></button>
+  </div>
+</main>
+<p id="bubble" aria-hidden="true" hidden></p>
+
+<div id="talk">
+  <section data-for="wait">
+    <h1>Masa aranıyor</h1>
+    <p id="wait-text" role="status">Bağlanılıyor…</p>
+    <button type="button" class="quiet" data-go="code" id="wait-code" hidden>Başka kod girin</button>
+  </section>
+
+  <form data-for="code" id="code-form" autocomplete="off">
+    <h1>Masa kodu</h1>
+    <p>Büyük ekrandaki kare kodun yanında yazar.</p>
+    <label class="sr" for="code">Masa kodu</label>
+    <input id="code" maxlength="11" placeholder="XXXX XXXX" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <p id="code-error" role="alert" hidden>Kod 8 harf ve rakamdan oluşur. Büyük ekrandakiyle karşılaştırın.</p>
+    <button type="submit" class="main">Masayı bulun</button>
+  </form>
+
+  <section data-for="who">
+    <h1>Hangisi sizsiniz?</h1>
+    <div class="people"></div>
+    <button type="button" class="quiet" id="who-new" hidden>İkisi de değil</button>
+  </section>
+
+  <form data-for="join" id="join-form" autocomplete="off">
+    <canvas class="coin" width="1" height="1" aria-hidden="true"></canvas>
+    <h1 id="join-title">Masaya oturun</h1>
+    <label class="sr" for="name">Adınız</label>
+    <input id="name" maxlength="14" placeholder="Adınız" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+    <div id="colors" role="radiogroup" aria-label="Fiş renginiz"></div>
+    <button type="submit" class="main" id="join-go">Oturun</button>
+    <button type="button" class="quiet" id="leave" hidden>Masadan kalkın</button>
+  </form>
+
+  <section data-for="lobby">
+    <canvas class="coin" width="1" height="1" aria-hidden="true"></canvas>
+    <h1>Yeriniz hazır</h1>
+    <p>Büyük ekrandan oyunu başlatın, fişleriniz buraya gelecek.</p>
+    <p id="lobby-other" role="status"></p>
+    <button type="button" class="quiet" data-go="edit">Adı ve rengi değiştirin</button>
+  </section>
+
+  <section data-for="full">
+    <h1>Masa dolu</h1>
+    <p id="full-text"></p>
+    <div class="people"></div>
+  </section>
+
+  <section data-for="off">
+    <h1>Fişler büyük ekranda</h1>
+    <p>Telefonla oynamak için orada “Telefonlarla oynayın” seçeneğine dokunun.</p>
+  </section>
+
+  <section data-for="away">
+    <h1>Oyun başka bir sekmede açık</h1>
+    <button type="button" class="main" id="claim">Burada devam edin</button>
+  </section>
+
+  <section data-for="old">
+    <h1>Bu tarayıcıda açılamıyor</h1>
+    <p>Telefonunuzu güncelleyin ya da adresi Safari veya Chrome’da açın.</p>
+  </section>
+</div>
+
+<noscript><p>Oyun için JavaScript açık olmalı.</p></noscript>
+<script src="../js/rules.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/textures.js"></script>
+<script src="../js/board.js"></script>
+<script src="../js/chips.js"></script>
+<script src="../js/link.js"></script>
+<script src="../js/guest.js"></script>
+<script src="mat.js"></script>
+<script src="phone.js"></script>
+</body>
+</html>

@@ -243,24 +243,27 @@
           }
           c.actor.scale = t.scale; c.actor.pos.copy(t.pos);
           c.actor.count = mode === 'title' ? PILE[(i + p * 2) % 5] : c.n;
-          c.actor.visible = mode === 'title' ? L.title.piles : !a.hidden && c.on;
+          c.actor.visible = inTray(p, i);
           c.actor.touch();
         });
       });
     }
-    /* Açılıştaki küme oyuncuların önüne dağılır (ya da geri toplanır) */
+    const inTray = (p, i) => (mode === 'title' ? L.title.piles : !L.trays[p][i].hidden && trays[p][i].on);
+    /* Açılıştaki küme oyuncuların önüne dağılır (ya da geri toplanır). Telefonla oynanırken ekrandan çıkar. */
     function dealTrays(dur) {
-      const from = trays.map((row) => row.map((c) => ({ pos: c.actor.pos.clone(), s: c.actor.scale })));
+      const from = trays.map((row) => row.map((c) => ({ pos: c.actor.pos.clone(), s: c.actor.scale, seen: c.actor.visible })));
       placeTrays();
       const to = trays.map((row) => row.map((c) => ({ pos: c.actor.pos.clone(), s: c.actor.scale })));
       trays.forEach((row, p) => row.forEach((c, i) => {
         const a = from[p][i], b = to[p][i];
+        c.actor.visible = a.seen;
         tween(dur, (k) => {
+          c.actor.visible = a.seen || inTray(p, i);
           c.actor.pos.lerpVectors(a.pos, b.pos, k);
           c.actor.pos.y += Math.sin(k * Math.PI) * 0.5;
           c.actor.scale = a.s + (b.s - a.s) * k;
           c.actor.touch();
-        }, { ease: 'io', delay: i * 0.06 });
+        }, { ease: 'io', delay: i * 0.06, done: () => { c.actor.visible = inTray(p, i); c.actor.touch(); } });
       }));
     }
     function setTray(p, balance) {
@@ -268,12 +271,19 @@
         const v = R.game.CHIPS[i];
         c.on = balance >= v;
         c.n = balance >= v * 3 ? 3 : balance >= v * 2 ? 2 : 1;
-        c.actor.visible = c.on && !L.trays[p][i].hidden;
+        c.actor.visible = inTray(p, i);
         c.actor.set(v, c.n);
       });
     }
 
     const key = (id, p) => id + '/' + p;
+    /* Masada olması gereken tutarlar. Fiş havadayken bahis geri alınabilir; inen fiş bunu aşamaz. */
+    const goal = new Map();
+    function aim(id, p, change) {
+      const v = Math.max(0, (goal.get(key(id, p)) || 0) + change);
+      if (v) goal.set(key(id, p), v); else goal.delete(key(id, p));
+      return v;
+    }
     function spotPos(id, p, both) {
       const s = rules.SPOTS.get(id), w = table.world(s.u, s.v);
       if (both) { const k = p ? 1 : -1; w.x += 0.19 * k; w.z += 0.178 * k; }
@@ -317,9 +327,11 @@
       if (dolly.visible) dolly.position.copy(table.world(...dollyAt));
     }
     function add(id, p, amount) {
+      const most = goal.get(key(id, p));
+      if (!most) return;
       const s = stack(id, p);
       s.fresh = s.value === 0;
-      s.value += amount;
+      s.value = Math.min(most, s.value + amount);
       refresh(s);
     }
     const height = (id, p) => { const s = stacks.get(key(id, p)); return s && s.value > 0 ? count(s.value) * chips.HEIGHT : 0; };
@@ -345,6 +357,7 @@
       const idx = Math.max(0, R.game.CHIPS.indexOf(amount));
       const home = trayPos(p, idx);
       const from = o.from || home.pos;
+      aim(id, p, amount);
       fly(p, amount, count(amount), from, to, {
         s0: o.from ? 1 : home.scale, arc: o.from ? 0.02 : 1.3, dur: o.from ? 0.12 : 0.36, delay: o.delay, ease: o.from ? 'in' : 'io',
         done: () => { add(id, p, amount); sound.chip(p); },
@@ -352,17 +365,18 @@
     }
     function take(p, moves) {
       moves.forEach(([id, amount], i) => {
-        const s = stacks.get(key(id, p));
+        const s = stacks.get(key(id, p)), left = aim(id, p, -amount);
         const idx = R.game.CHIPS.reduce((b, c, j) => (c <= amount ? j : b), 0), home = trayPos(p, idx);
         const from = s ? s.actor.pos.clone() : spotPos(id, p, false);
-        if (s) { s.value = Math.max(0, s.value - amount); refresh(s); }
+        if (s) { s.value = Math.min(s.value, left); refresh(s); }
         fly(p, amount, count(amount), from, home.pos, { s1: home.scale, delay: Math.min(0.3, i * 0.035), done: () => sound.chip(p, 0.5) });
       });
     }
     /* Durumla birebir eşitler (yükleme, tur sonu) */
     function sync(bets) {
       for (const s of [...stacks.values()]) { s.actor.remove(); stacks.delete(key(s.id, s.p)); }
-      for (const id of Object.keys(bets)) bets[id].forEach((v, p) => { if (v > 0) add(id, p, v); });
+      goal.clear();
+      for (const id of Object.keys(bets)) bets[id].forEach((v, p) => { if (v > 0) { aim(id, p, v); add(id, p, v); } });
       chips.trim();
     }
 

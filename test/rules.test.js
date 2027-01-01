@@ -42,7 +42,10 @@ test('ikili, dörtlü ve altılılar masada gerçekten komşu sayılardan oluşu
 });
 
 test('her noktanın kendi koordinatına dokununca o nokta bulunur', () => {
-  for (const s of rules.SPOTS.values()) assert.equal(rules.spotAt(s.u, s.v)?.id, s.id);
+  // Telefonda hücreler basık; iki yöndeki pay ayrı
+  for (const [e, f] of [[undefined, undefined], [0.34, 0.1], [0.2, 0.24]]) {
+    for (const s of rules.SPOTS.values()) assert.equal(rules.spotAt(s.u, s.v, e, f)?.id, s.id);
+  }
 });
 
 test('masadaki her dokunuş, o hücreyi kapsayan bir bahse denk gelir', () => {

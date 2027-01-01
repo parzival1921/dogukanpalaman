@@ -65,15 +65,16 @@
 
   /**
    * Dokunulan noktaya karşılık gelen bahis. e: hücre kenarında ikili, dörtlü gibi
-   * bahislerin yakalandığı payın hücreye oranı.
+   * bahislerin yakalandığı payın hücreye oranı. f: hücre kare değilse v yönündeki pay.
    */
-  function spotAt(u, v, e) {
+  function spotAt(u, v, e, f) {
     e = e || 0.24;
+    f = f || e;
     if (u < 0 || u > 14 || v < 0 || v > 5) return null;
     if (v >= 3) {
       if (u < 1 - e || u > 13) return null;
       // Alt çizginin üstüne taşan üçlü ve altılı bölgesi
-      if (v < 3 + e * 0.9) return spotAt(u, 2.999, e);
+      if (v < 3 + f * 0.9) return spotAt(u, 2.999, e, f);
       if (u < 1) return null;
       if (v < 4) return SPOTS.get('d' + (Math.floor((u - 1) / 4) + 1)) || null;
       return SPOTS.get(EVENS[Math.floor((u - 1) / 2)]) || null;
@@ -82,13 +83,13 @@
     const r = Math.floor(v), fv = v - r;
     if (u < 1 + e) {
       if (u < 1 - e) return SPOTS.get('n0');
-      if (fv < e && r > 0) return SPOTS.get(r === 1 ? 't0-2' : 't0-1');
-      if (fv > 1 - e) return SPOTS.get(['t0-2', 't0-1', 'c0'][r]);
+      if (fv < f && r > 0) return SPOTS.get(r === 1 ? 't0-2' : 't0-1');
+      if (fv > 1 - f) return SPOTS.get(['t0-2', 't0-1', 'c0'][r]);
       return SPOTS.get('s0-' + (3 - r));
     }
     const c = Math.min(11, Math.floor(u - 1)), fu = u - 1 - c;
     const du = fu < e && c > 0 ? -1 : fu > 1 - e && c < 11 ? 1 : 0;
-    const dv = fv < e && r > 0 ? -1 : fv > 1 - e ? 1 : 0;
+    const dv = fv < f && r > 0 ? -1 : fv > 1 - f ? 1 : 0;
     const left = du < 0 ? c - 1 : c;
     if (dv > 0 && r === 2) return SPOTS.get((du ? 'l' : 't') + (left * 3 + 1));
     const top = dv < 0 ? r - 1 : r;

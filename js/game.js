@@ -125,6 +125,13 @@
     return true;
   }
 
+  /* Telefondan adıyla gelen hamle; geçersizse hiçbir şey değişmez ve false döner. */
+  const MOVES = { undo, clear, double, repeat, rebuy };
+  function play(g, p, name, spot, amount) {
+    if (name === 'bet') return CHIPS.includes(amount) && place(g, p, [[spot, amount]]);
+    return Object.prototype.hasOwnProperty.call(MOVES, name) && !!MOVES[name](g, p);
+  }
+
   /* Tutarı en az sayıda fişe böler; üstte en küçük fiş durur. */
   function breakdown(amount) {
     const out = [];
@@ -163,7 +170,7 @@
     }
   }
 
-  const api = { CHIPS, create, restore, place, undo, clear, repeat, double, canRepeat, canDouble, spin, settle, staked, worth, net, broke, rebuy, betsOf, breakdown };
+  const api = { CHIPS, create, restore, place, undo, clear, repeat, double, canRepeat, canDouble, spin, settle, staked, worth, net, broke, rebuy, betsOf, breakdown, play };
   root.Rulet = root.Rulet || {};
   root.Rulet.game = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

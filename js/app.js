@@ -1,5 +1,6 @@
 /*
- * Uygulama: dokunuşlar, turların akışı, arayüz ve kayıt.
+ * Uygulama: dokunuşlar, turların akışı, arayüz ve kayıt. Fişler bu ekrandan ya da
+ * telefonlardan konur (phones.js); ikisi de aynı oyunu yürütür.
  */
 (function (root) {
   'use strict';
@@ -9,19 +10,20 @@
   const fmt = (n) => n.toLocaleString('tr-TR');
 
   const sound = root.Rulet.sound.create();
-  const prefs = { sound: true, voice: false };
-  let view = null, g = null, active = { p: 0, i: 1 }, busy = false, started = false;
+  const prefs = { sound: true, voice: false, how: null };
+  let view = null, g = null, active = { p: 0, i: 1 }, busy = false, started = false, result = null;
   const fingers = new Map(), looks = [0, 1];
   const shown = [0, 0];
 
   /* ---- kayıt ---- */
   const store = root.Rulet.save.create(root, (d) => { if (!started) adopt(d); });
-  const state = () => ({ game: g, prefs, active });
-  function save(now) { if (started) store.write(state(), now); }
+  const state = () => ({ game: g, prefs, active, phones: phones.kept() });
+  function save(now) { if (started || phones.on) store.write(state(), now); }
   /* Kayıttaki oyunu açılış ekranında sunar */
   function adopt(d) {
     if (!d) return;
     Object.assign(prefs, d.prefs);
+    phones.load(d.phones);
     g = G.restore(d.game);
     if (g) {
       if (d.active && d.active.i >= 0 && d.active.i < G.CHIPS.length) active = { p: d.active.p ? 1 : 0, i: d.active.i };
@@ -32,14 +34,68 @@
     if (view) { applyPrefs(); recolor(); view.restOn(g && g.history.length ? g.history[0] : 17); layout(); }
   }
 
-  const nameOf = (p) => (g && g.players[p].name) || `${p + 1}. oyuncu`;
+  const person = (p) => (started ? g.players[p] : { name: $('#name' + p).value.trim(), color: looks[p] });
+  const nameOf = (p) => person(p).name || `${p + 1}. oyuncu`;
   const seat = (p) => $(`.seat[data-p="${p}"]`);
+
+  /* ---- telefonlar: gelen hamleler ve giden durum ---- */
+  /* Telefondaki parmağın üstünde durduğu bahis bu ekranda da yanar; haber kesilirse söner */
+  function point(p, id) {
+    const key = 'tel' + p, spot = (!busy && started && rules.SPOTS.get(id)) || null, had = fingers.get(key);
+    if (had) { clearTimeout(had.t); fingers.delete(key); }
+    if (spot) fingers.set(key, { kind: 'phone', spot, t: setTimeout(() => point(p), 5000) });
+    if (had || spot) { preview(); if (!fingers.size) rest(); }
+  }
+  const PHASE = { title: 'lobby', bet: 'bet', spin: 'spin', pay: 'pay' };
+  const phones = root.Rulet.phones.create({
+    name: nameOf,
+    view: () => ({
+      phase: result && document.body.classList.contains('landed') ? 'land' : PHASE[document.body.dataset.mode],
+      people: [0, 1].map((p) => ({ name: person(p).name, color: person(p).color })),
+      staked: started ? G.staked(g, 0) + G.staked(g, 1) : 0,
+      // Çekilen sayı top durana kadar yalnızca bu ekranda durur
+      game: started ? Object.assign({}, g, { pending: null, history: g.history.slice(0, 12) }) : null,
+      result,
+    }),
+    move(p, name, id, amount) {
+      if (busy || !started) return;
+      if (name === 'bet') { if (G.play(g, p, name, id, amount)) view.place(p, id, amount); }
+      else if (Object.prototype.hasOwnProperty.call(acts, name)) acts[name](p);
+      after();
+    },
+    look(p, look, met) {
+      const other = looks[1 - p], free = (c, not) => (c === not ? (c + 1) % C.COLORS.length : c);
+      if (met) looks[p] = free(look.color, other);
+      else { looks[p] = look.color; looks[1 - p] = free(other, look.color); }
+      $('#name' + p).value = look.name;
+      if (started) g.players[p].name = look.name;
+      if (view) recolor();
+      if (!started) sound.chip(p);
+    },
+    point,
+    spin: () => spin(),
+    ready: () => { sound.tap(); },
+    change() {
+      if (!started) offer(); else if (!fingers.size && !(info.until > Date.now())) hint();
+      save();
+    },
+    show: () => openMenu(),
+    pick(how) {
+      prefs.how = how;
+      sound.unlock();
+      phones.use(how);
+      store.write(state());
+      stayAwake();
+      layout();
+      if (started) { render(true); hint(); } else offer();
+    },
+  });
 
   /* ---- yerleşim ---- */
   function layout() {
     const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
     if (!view || !W || !H) return;
-    const phone = W < 600, wide = W / H >= 21 / 20;
+    const phone = W < 600, wide = W / H >= 21 / 20, far = phones.on;
     const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
     const board = rect($('#board')), hub = rect($('#hub'));
     const o = { w: W, h: H, dpr: Math.min(root.devicePixelRatio || 1, quality), vertical: phone };
@@ -56,23 +112,26 @@
 
     const top = wide ? 0.09 : 0.2;
     o.spin = { x: 6, y: H * top, w: W - 12, h: H * (1 - top) - (wide ? 6 : H * 0.17) };
+    const go = rect($('.go'));
     o.title = wide
       ? { rect: { x: W * 0.456, y: H * 0.06, w: W * 0.8, h: H * 1.1 }, e: 34, az: 32, grow: 1.05, table: true }
-      : { rect: { x: -W * 0.16, y: H * 0.5, w: W * 1.32, h: H * 0.62 }, e: 36, az: 24, grow: 1.02, table: false };
+      : { rect: { x: -W * 0.16, y: Math.max(H * 0.5, go.y + go.h - W * 0.05), w: W * 1.32, h: H * 0.62 }, e: phone ? 52 : 36, az: 24, grow: 1.02, table: false };
 
     o.trays = [0, 1].map((p) => $$('.tray button', seat(p)).map((b) => {
+      // Telefonla oynanırken fişler oyuncunun oturduğu kenardan gelir
+      if (far) { const s = rect(seat(p)); return { x: p ? W + 44 : -44, y: s.y + s.h * 0.4, r: 27, hidden: true }; }
       const r = rect(b), hidden = !r.w || (phone && !seat(p).classList.contains('on'));
       return hidden ? { x: -999, y: H + 999, r: 20, hidden } : { x: r.x + r.w / 2, y: r.y + r.h * 0.52, r: Math.min(r.w * 0.445, r.h * 0.44) };
     }));
     // Açılıştaki fiş kümeleri: formun bittiği yere göre; sığmıyorsa görünmez
-    const go = rect($('.go')), edge = Math.max(...$$('.go button').map((b) => { const r = rect(b); return r.x + r.w; }));
+    const edge = Math.max(...$$('.go button').map((b) => { const r = rect(b); return r.x + r.w; }));
     if (wide) {
       const room = H - go.y - go.h - 22, d = Math.min(H * 0.112, room / 1.65), y = go.y + go.h + 22 + d * 1.15;
       o.title.pile = [{ x: go.x + d * 1.9, y, d }, { x: go.x + d * 3.95, y: y + d * 0.42, d }];
       o.title.piles = d > 40;
     } else {
-      const d = Math.min(74, W * 0.09);
-      o.title.pile = [{ x: W * 0.67, y: go.y + go.h + 8, d }, { x: W * 0.9, y: go.y + go.h + 26, d }];
+      const d = Math.min(74, W * 0.09), y = go.y + go.h + 8 - (far ? d * 0.8 : 0);
+      o.title.pile = [{ x: W * 0.67, y, d }, { x: W * 0.9, y: y + 18, d }];
       o.title.piles = !phone && edge + 10 < W * 0.67 - d * 1.55;
     }
     view.layout(o);
@@ -82,7 +141,7 @@
     spin.style.width = spin.style.height = d + 'px';
     spin.style.fontSize = Math.round(d * 0.265) + 'px';
     spin.style.left = wheel.x + 'px';
-    spin.style.top = (phone ? rect($('.seat.on .tray')).y - d * 0.58 : wheel.y) + 'px';
+    spin.style.top = (!phone ? wheel.y : far ? H - d * 0.68 : rect($('.seat.on .tray')).y - d * 0.58) + 'px';
     Object.assign(zone.style, { left: wheel.x - wheel.r + 'px', top: wheel.y - wheel.r + 'px', width: wheel.r * 2 + 'px', height: wheel.r * 2 + 'px' });
   }
 
@@ -91,12 +150,14 @@
     const el = $('#info');
     clearTimeout(info.t);
     el.replaceChildren(...[].concat(html));
+    info.until = ms ? Date.now() + ms : 0;
     if (ms) info.t = setTimeout(hint, ms);
   }
   function hint() {
     if (!g || busy) return;
     const any = G.staked(g, 0) + G.staked(g, 1) > 0;
-    info(any ? 'Hazırsanız çevirin ya da tekeri parmağınızla savurun.' : 'Fişinizi masaya sürükleyin ya da fişi seçip masaya dokunun.');
+    if (phones.on) info(phones.hint(any));
+    else info(any ? 'Hazırsanız çevirin ya da tekeri parmağınızla savurun.' : 'Fişinizi masaya sürükleyin ya da fişi seçip masaya dokunun.');
   }
   const bold = (s) => { const b = document.createElement('b'); b.textContent = s; return b; };
 
@@ -128,6 +189,7 @@
       view.setTray(p, d.balance);
     }
     paintHistory();
+    phones.paint();
   }
   function paintHistory() {
     $('#history').replaceChildren(...g.history.slice(0, 18).map((n) => {
@@ -159,7 +221,7 @@
     after();
     return true;
   }
-  function after() { render(); save(); if (!fingers.size) hint(); view.prepare(); }
+  function after() { render(); save(); phones.tell(); if (!fingers.size) hint(); view.prepare(); }
 
   const acts = {
     undo(p) { const m = G.undo(g, p); if (m) view.take(p, m); },
@@ -261,8 +323,9 @@
       if (f.spot && !cancel) bet(f.p, f.spot.id, G.CHIPS[f.i], from);
     } else if (f.kind === 'tap' && f.spot && !cancel) bet(f.p, f.spot.id, G.CHIPS[f.i]);
     preview();
-    if (!fingers.size && !cancel) setTimeout(() => { if (!fingers.size && !busy) hint(); }, 900);
+    if (!fingers.size && !cancel) rest();
   }
+  const rest = () => setTimeout(() => { if (!fingers.size && !busy) hint(); }, 900);
 
   /* ---- tur ---- */
   let side = 1;
@@ -272,13 +335,16 @@
     sound.unlock();
     side = dir || -side;
     const number = G.spin(g);
+    result = null;
     save(true);
     stayAwake();
     fingers.forEach((f) => f.actor && f.actor.remove());
     fingers.clear();
+    if ($('#menu').open) $('#menu').close();
     view.table.highlight({});
     view.mark(null);
     document.body.dataset.mode = 'spin';
+    phones.round();
     info('Bahisler kapandı.');
     sound.speak('Bahisler kapandı');
     view.go('spin', 1.25);
@@ -290,12 +356,13 @@
     return `${rules.COLOR_NAME[rules.colorOf(n)]}, ${n % 2 ? 'tek' : 'çift'}, ${n < 19 ? '1–18' : '19–36'}`;
   }
   function land(number) {
-    const el = $('#result');
+    const el = $('#result'), staked = [0, 1].map((p) => G.staked(g, p));
+    result = { number, staked, profit: staked.map((x, p) => G.worth(g, p, number) - x) };
     el.className = rules.colorOf(number);
     $('strong', el).textContent = number;
     $('span', el).textContent = describe(number);
-    $('ul', el).replaceChildren(...[0, 1].filter((p) => G.staked(g, p) > 0).map((p) => {
-      const li = document.createElement('li'), win = G.worth(g, p, number) - G.staked(g, p);
+    $('ul', el).replaceChildren(...[0, 1].filter((p) => staked[p] > 0).map((p) => {
+      const li = document.createElement('li'), win = result.profit[p];
       li.style.setProperty('--c', C.COLORS[g.players[p].color].base);
       li.className = win > 0 ? 'up' : '';
       li.textContent = `${nameOf(p)} ${win > 0 ? '+' : win < 0 ? '−' : ''}${fmt(Math.abs(win))}`;
@@ -303,6 +370,7 @@
     }));
     el.hidden = false;
     document.body.classList.add('landed');
+    phones.tell();
     sound.speak(`${number}, ${rules.COLOR_NAME[rules.colorOf(number)].toLowerCase()}`);
     view.later(1.75, () => settle(number));
   }
@@ -311,6 +379,7 @@
     save(true);
     document.body.dataset.mode = 'pay';
     document.body.classList.remove('near', 'landed');
+    phones.tell();
     view.go('bet', 1.1);
     view.later(0.35, () => { $('#result').hidden = true; paintHistory(); });
     view.later(0.95, () => {
@@ -331,6 +400,7 @@
         view.table.highlight({});
         document.body.dataset.mode = 'bet';
         render();
+        phones.tell();
         view.prepare();
         info.t = setTimeout(hint, staked ? 2600 : 900);
       }, (p) => paintBalance(p));
@@ -360,6 +430,8 @@
     view.setColors(looks[0], looks[1]);
     paintColors();
     if (g) { g.players.forEach((d, p) => { d.color = looks[p]; }); if (started) { render(true); save(); } }
+    phones.paint();
+    phones.tell();
   }
 
   /* ---- açılış ve menü ---- */
@@ -371,9 +443,11 @@
     root.scrollTo(0, 0);
     sound.unlock();
     started = true;
+    result = null;
     document.body.dataset.mode = 'bet';
     if (g.pending !== null) {
       const n = g.pending, r = G.settle(g);
+      result = { number: n, staked: r.staked, profit: r.profit };
       info([`Yarım kalan turda ${n} geldi. `, r.profit.map((x, p) => (r.staked[p] ? `${nameOf(p)} ${x >= 0 ? '+' : '−'}${fmt(Math.abs(x))}` : '')).filter(Boolean).join(', ')], 5000);
     } else hint();
     if (fresh || !g.players[active.p]) active = { p: 0, i: 1 };
@@ -384,6 +458,7 @@
     layout();
     view.go('bet', 1.5);
     save(true);
+    phones.tell();
     stayAwake();
     view.prepare();
   }
@@ -455,7 +530,7 @@
     menu.addEventListener('click', (e) => { if (e.target === menu) menu.close(); });
     menu.addEventListener('close', () => { root.scrollTo(0, 0); hint(); });
     [0, 1].forEach((p) => {
-      $('#edit' + p).oninput = (e) => { g.players[p].name = e.target.value.trim(); render(); save(); };
+      $('#edit' + p).oninput = (e) => { g.players[p].name = e.target.value.trim(); render(); save(); phones.tell(); };
       $('#edit' + p).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
     });
     $('#voice-row').hidden = !sound.canSpeak();
@@ -470,9 +545,16 @@
     $('#btn-resume').onclick = () => { if (view && g) begin(false); };
 
     root.addEventListener('resize', () => { cancelAnimationFrame(layout.raf); layout.raf = requestAnimationFrame(layout); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); else stayAwake(); });
+    document.addEventListener('pointerup', () => stayAwake());   // tarayıcı bu izni dokunuş olmadan vermeyebilir
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { save(true); return; }
+      stayAwake();
+      phones.wake();
+      if (started) sound.unlock();   // telefonla oynanırken bu ekrana dokunan olmaz
+    });
     // Sayfa kaymasın, büyümesin
-    document.addEventListener('touchmove', (e) => { if (!e.target.closest('#menu')) e.preventDefault(); }, { passive: false });
+    const form = $('#start');
+    document.addEventListener('touchmove', (e) => { if (!e.target.closest('#menu') && !(form.contains(e.target) && form.scrollHeight > form.clientHeight)) e.preventDefault(); }, { passive: false });
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     $('#scene').addEventListener('webglcontextlost', (e) => e.preventDefault());
@@ -486,12 +568,14 @@
   function toTitle() {
     started = false;
     g.players.forEach((d, p) => { $('#name' + p).value = d.name; });
-    g = null;
+    g = result = null;
     store.write(state(), true);
-    if (awake) awake.release().catch(() => {});
+    if (awake && !phones.on) awake.release().catch(() => {});
     view.sync({}); view.mark(null);
     offer();
     document.body.dataset.mode = 'title';
+    phones.paint();
+    phones.tell();
     layout();
     view.go('title', 1.3);
   }
@@ -499,15 +583,15 @@
     const on = !!view && !!g && (g.rounds > 0 || G.staked(g, 0) + G.staked(g, 1) > 0), b = $('#btn-start');
     $('#btn-resume').hidden = !on;
     $('.go').classList.toggle('has', on);
-    b.disabled = !view;
-    b.textContent = !view ? 'Masa hazırlanıyor' : on ? 'Yeni oyun' : 'Masaya oturun';
+    b.disabled = !view || (phones.on && !phones.any);
+    b.textContent = !view ? 'Masa hazırlanıyor' : on ? 'Yeni oyun' : phones.on ? 'Oyunu başlatın' : 'Masaya oturun';
   }
   function fail(text) { const el = $('#fail'); el.textContent = text; el.hidden = false; }
 
   /* Oyun sürerken ekran kararmasın. Çerçeve içinde izin yoksa bir daha sorulmaz. */
   let awake = null, wakeable = !!root.navigator.wakeLock;
   function stayAwake() {
-    if (!started || awake || document.hidden || !wakeable) return;
+    if (!(started || phones.on) || awake || document.hidden || !wakeable) return;
     root.navigator.wakeLock.request('screen').then((l) => { awake = l; l.addEventListener('release', () => { awake = null; }); }).catch(() => { if (root.top !== root.self) wakeable = false; });
   }
 
@@ -546,6 +630,7 @@
     wire();
     applyPrefs();
     paintColors();
+    phones.use(prefs.how || (Math.min(root.innerWidth, root.innerHeight) < 600 ? 'here' : 'phones'));
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('40px Limelight', '0ÇİFT'), document.fonts.load('600 20px Jost', 'Aş')]), wait(6000)]).catch(() => {});
     try {
@@ -585,6 +670,10 @@
   }
   if (hot && hot.ready) { hot.ready(start); setTimeout(start, 2000); } else start(hot && hot.data);
 
-  // Ana ekrana eklenen sürüm çevrimdışı da açılsın
-  if ('serviceWorker' in root.navigator && root.isSecureContext && root.top === root.self) root.navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Ana ekrana eklenen sürüm çevrimdışı da açılsın. Yeni sürüm inince, oyun başlamadıysa hemen ona geçilir.
+  if ('serviceWorker' in root.navigator && root.isSecureContext && root.top === root.self) {
+    const sw = root.navigator.serviceWorker, had = !!sw.controller;
+    sw.addEventListener('controllerchange', () => { if (had && !started && !((document.activeElement || {}).maxLength > 0)) root.location.reload(); });
+    sw.register('sw.js').then((r) => r.update()).catch(() => {});
+  }
 })(window);
